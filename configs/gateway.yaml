@@ -44,7 +44,7 @@ gateway:
         service: kratos-admin
         scheme: http
         lb: round_robin
-        # 连接级实例粘性（设计 11.3），同一客户端连接按上游池固定节点，SSE 多实例部署时按需开启
+        # 连接级实例粘性，同一客户端连接按上游池固定节点，SSE 多实例部署时按需开启
         # sticky: true
 
     - id: bi-service

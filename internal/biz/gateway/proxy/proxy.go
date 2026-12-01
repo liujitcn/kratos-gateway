@@ -25,7 +25,7 @@ var proxyTransport = func() *http.Transport {
 }()
 
 // ForwardHandler 链尾转发器：选节点 → 反向代理 → 转发失败时对幂等安全方法换节点重试。
-// sticky 开启时按客户端连接粘住上游节点（SSE/WS 路由用，设计 11.3）。
+// sticky 开启时按客户端连接粘住上游节点（SSE/WS 路由用）。
 type ForwardHandler struct {
 	// target 转发目标。
 	target route.Target
