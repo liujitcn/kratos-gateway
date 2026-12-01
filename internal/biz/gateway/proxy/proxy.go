@@ -127,6 +127,10 @@ func (h *ForwardHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.logger.Warn("转发失败，尝试重选节点", "upstream", node.Address(), "method", r.Method, "error", err)
 	}
 	h.logger.Error("转发失败", "error", lastErr)
+	if errors.Is(lastErr, context.DeadlineExceeded) {
+		http.Error(w, "gateway: upstream timeout", http.StatusGatewayTimeout)
+		return
+	}
 	http.Error(w, "gateway: upstream error", http.StatusBadGateway)
 }
 
@@ -145,11 +149,15 @@ func (h *ForwardHandler) proxyAttempt(w http.ResponseWriter, r *http.Request, no
 	return state.err
 }
 
-// writeSelectError 节点选择失败响应：无可用节点回 503（带重试语义），其他选择错误回 502。
+// writeSelectError 节点选择失败响应：无可用节点回 503（带重试语义），路由超时回 504，其他选择错误回 502。
 func (h *ForwardHandler) writeSelectError(w http.ResponseWriter, err error) {
 	if errors.Is(err, selector.ErrNoAvailable) {
 		w.Header().Set("Retry-After", "1")
 		http.Error(w, "gateway: no healthy instance", http.StatusServiceUnavailable)
+		return
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		http.Error(w, "gateway: upstream timeout", http.StatusGatewayTimeout)
 		return
 	}
 	h.logger.Error("选择节点失败", "error", err)

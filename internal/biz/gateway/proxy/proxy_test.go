@@ -248,6 +248,26 @@ func TestForwardAllDead(t *testing.T) {
 	}
 }
 
+// TestForwardDeadlineReturns504 验证路由超时（请求上下文到点）回 504 而不是 502。
+func TestForwardDeadlineReturns504(t *testing.T) {
+	target, err := upstream.NewStaticTarget([]string{"http://" + deadAddr(t)}, "round_robin")
+	if err != nil {
+		t.Fatalf("构造目标失败: %v", err)
+	}
+	h := NewForwardHandler(target, 0, false, nil, testLogger())
+	ctx, cancel := context.WithTimeout(context.Background(), time.Nanosecond)
+	defer cancel()
+	time.Sleep(time.Millisecond)
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "http://gw.local/x", nil).WithContext(ctx))
+	if w.Code != http.StatusGatewayTimeout {
+		t.Fatalf("路由超时应 504: %d", w.Code)
+	}
+	if !strings.Contains(w.Body.String(), "gateway: upstream timeout") {
+		t.Fatalf("超时响应体错误: %s", w.Body.String())
+	}
+}
+
 // stubTarget 桩目标：固定返回预设节点或错误。
 type stubTarget struct {
 	node selector.Node
